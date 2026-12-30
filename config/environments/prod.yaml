@@ -1,0 +1,19 @@
+# ============================================
+# 生产环境占位配置（严禁直接运行破坏性用例）
+# ============================================
+environment: prod
+description: "生产环境（占位模板）"
+
+web:
+  saucedemo:
+    base_url: "https://example.com"
+    routing_mode: "history"
+    login_url: "/"
+    inventory_url: "/inventory.html"
+    cart_url: "/cart.html"
+    description: "生产环境占位站点"
+
+timeout:
+  page_load: 60000
+  element_wait: 15000
+  short_wait: 5000

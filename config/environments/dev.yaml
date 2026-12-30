@@ -1,0 +1,26 @@
+# ============================================
+# 开发/测试环境配置
+# 默认接入 SauceDemo 公开演示靶场（零配置即可直接运行）
+# ============================================
+environment: dev
+description: "SauceDemo 公开测试靶场（默认环境）"
+
+web:
+  saucedemo:
+    base_url: "https://www.saucedemo.com"
+    routing_mode: "history"
+    login_url: "/"
+    inventory_url: "/inventory.html"
+    cart_url: "/cart.html"
+    checkout_step_one_url: "/checkout-step-one.html"
+    description: "SauceDemo 电商 E2E 演示站点"
+
+app:
+  platform: android
+  platform_version: "13.0"
+  device_name: "Android Emulator"
+
+timeout:
+  page_load: 60000
+  element_wait: 10000
+  short_wait: 3000

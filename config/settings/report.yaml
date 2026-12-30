@@ -1,0 +1,31 @@
+# ============================================
+# 测试报告配置
+# ============================================
+
+# 报告目录
+report_dir: "reports"
+
+# 截图配置
+screenshot:
+  enabled: true
+  on_failure: true               # 失败时自动截图
+  on_success: false              # 成功时也截图
+  dir: "reports/screenshots"
+
+# 日志配置
+logging:
+  level: "INFO"                  # DEBUG, INFO, WARNING, ERROR
+  dir: "reports/logs"
+
+# HTML报告
+html_report:
+  enabled: true
+  path: "reports/test_report.html"
+  self_contained: true
+  title: "Cross-E2E-Test-Framework Report"
+
+# Allure报告
+allure:
+  enabled: true
+  results_dir: "reports/allure_results"
+  report_dir: "reports/allure_report"

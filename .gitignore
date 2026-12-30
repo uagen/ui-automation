@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# 环境 / 缓存 / IDE
+.test-run-venv/
+.pytest_cache/
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*.swo
+
+# 测试报告与日志
+reports/
+*.log
+
+# 敏感配置与本地浏览器登录态
+config/accounts/secrets.yaml
+.browser_profile/

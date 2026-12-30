@@ -1,0 +1,43 @@
+# SauceDemo 静态参数化测试数据
+
+invalid_login_cases:
+  - case_id: empty_credentials
+    username: ""
+    password: ""
+    expected_error: "Username is required"
+  - case_id: empty_password
+    username: "standard_user"
+    password: ""
+    expected_error: "Password is required"
+  - case_id: wrong_password
+    username: "standard_user"
+    password: "wrong_password_123"
+    expected_error: "Username and password do not match"
+
+checkout_validation_cases:
+  - case_id: missing_first_name
+    first_name: ""
+    last_name: "Tester"
+    postal_code: "10001"
+    expected_error: "First Name is required"
+  - case_id: missing_last_name
+    first_name: "QA"
+    last_name: ""
+    postal_code: "10001"
+    expected_error: "Last Name is required"
+  - case_id: missing_postal_code
+    first_name: "QA"
+    last_name: "Tester"
+    postal_code: ""
+    expected_error: "Postal Code is required"
+
+sample_products:
+  backpack:
+    name: "Sauce Labs Backpack"
+    slug: "sauce-labs-backpack"
+  bike_light:
+    name: "Sauce Labs Bike Light"
+    slug: "sauce-labs-bike-light"
+  bolt_tshirt:
+    name: "Sauce Labs Bolt T-Shirt"
+    slug: "sauce-labs-bolt-t-shirt"

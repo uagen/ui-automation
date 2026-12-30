@@ -1,0 +1,203 @@
+"""
+Pytest 全局配置文件
+提供会话级浏览器复用、用例级隔离 Context/Page、APP 驱动（按需懒加载）、
+日志初始化以及失败自动截图 + Playwright Trace 挂载 Allure 报告
+"""
+
+import logging
+import os
+import re
+import sys
+from datetime import datetime
+
+import allure
+import pytest
+
+# 添加项目根目录到 Python 路径
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from config.account_manager import AccountManager
+from config.env_manager import EnvManager
+from config.settings_manager import SettingsManager
+from data.factories import build_checkout_info
+from driver.web_driver import WebDriver
+
+logger = logging.getLogger(__name__)
+
+
+def _sanitize_filename(value: str, max_len: int = 80) -> str:
+    """将测试节点名清洗为安全文件名"""
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", value).strip("_")
+    return cleaned[:max_len] or "unknown_test"
+
+
+@pytest.fixture(scope="session")
+def env_manager() -> EnvManager:
+    """环境配置管理器"""
+    return EnvManager()
+
+
+@pytest.fixture(scope="session")
+def account_manager() -> AccountManager:
+    """账号配置管理器"""
+    return AccountManager()
+
+
+@pytest.fixture(scope="session")
+def web_driver() -> WebDriver:
+    """
+    Web 浏览器会话级驱动 Fixture
+    同一 pytest 会话仅启动一次 Browser 进程，用例之间通过独立 BrowserContext 隔离状态。
+    """
+    logger.info("初始化 Web Browser 进程...")
+    driver = WebDriver()
+    driver.start_browser()
+
+    yield driver
+
+    logger.info("关闭 Web Browser 进程...")
+    driver.close_driver()
+
+
+@pytest.fixture(scope="function")
+def web_page(web_driver: WebDriver, request: pytest.FixtureRequest):
+    """
+    用例级隔离 Page Fixture
+    每条用例使用独立 BrowserContext（Cookie / Storage / 购物车互不污染），
+    并启用失败时保留 Playwright Trace。
+    """
+    context, page = web_driver.new_isolated_page()
+    tracing_enabled = False
+    try:
+        context.tracing.start(screenshots=True, snapshots=True, sources=True)
+        tracing_enabled = True
+    except Exception as exc:
+        logger.debug("启动 Playwright Tracing 跳过: %s", exc)
+
+    yield page
+
+    failed = getattr(request.node, "rep_call", None) is not None and request.node.rep_call.failed
+    if tracing_enabled:
+        if failed:
+            settings = SettingsManager()
+            trace_dir = os.path.join(settings.report_dir, "traces")
+            os.makedirs(trace_dir, exist_ok=True)
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
+            trace_path = os.path.join(trace_dir, f"trace_{_sanitize_filename(request.node.name)}_{timestamp}.zip")
+            try:
+                context.tracing.stop(path=trace_path)
+                allure.attach.file(
+                    trace_path,
+                    name=f"Playwright Trace ({request.node.name})",
+                    extension="zip",
+                )
+                logger.info("失败 Trace 已保存并挂载到 Allure: %s", trace_path)
+            except Exception as exc:
+                logger.warning("保存 Trace 失败 (%s): %s", request.node.nodeid, exc)
+        else:
+            try:
+                context.tracing.stop()
+            except Exception:
+                pass
+
+    try:
+        context.close()
+    except Exception as exc:
+        logger.warning("关闭浏览器上下文时出错: %s", exc)
+
+
+@pytest.fixture(scope="function")
+def checkout_info():
+    """通过 Faker 动态生成的结账用户信息"""
+    return build_checkout_info(locale="en_US")
+
+
+@pytest.fixture(scope="session")
+def app_driver():
+    """
+    APP 驱动 Fixture（按需懒加载，避免纯 Web 执行受 Appium 依赖影响）
+    """
+    from driver.app_driver import AppDriver
+
+    logger.info("初始化 APP 驱动...")
+    app_driver_obj = AppDriver()
+    driver = app_driver_obj.start_driver()
+
+    yield driver
+
+    logger.info("关闭 APP 驱动...")
+    app_driver_obj.close_driver()
+
+
+def pytest_configure(config):
+    """Pytest 配置钩子：初始化日志、创建必要目录、注册自定义标记"""
+    settings = SettingsManager()
+    os.makedirs(settings.report_dir, exist_ok=True)
+    os.makedirs(settings.screenshot_dir, exist_ok=True)
+    os.makedirs(settings.log_dir, exist_ok=True)
+
+    logging.basicConfig(
+        level=getattr(logging, settings.log_level.upper(), logging.INFO),
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+
+    config.addinivalue_line("markers", "site(name): 指定测试站点，如 saucedemo")
+    config.addinivalue_line("markers", "smoke: 快速冒烟用例")
+    config.addinivalue_line("markers", "e2e: 端到端用例")
+    config.addinivalue_line("markers", "negative: 负向/异常边界用例")
+    config.addinivalue_line("markers", "destructive_e2e: 会修改真实数据的破坏性端到端用例")
+
+
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """记录阶段报告并在用例失败时自动截图挂载到 Allure"""
+    outcome = yield
+    report = outcome.get_result()
+    setattr(item, f"rep_{report.when}", report)
+
+    if report.when != "call" or not report.failed:
+        return
+
+    settings = SettingsManager()
+    if not settings.screenshot_on_failure:
+        return
+
+    page = None
+    driver = None
+
+    for fixture_name in ("web_page", "page", "browser_page"):
+        val = item.funcargs.get(fixture_name)
+        if val is not None:
+            page = val
+            break
+
+    if page is None:
+        for fixture_name in ("app_driver", "driver", "appium_driver"):
+            val = item.funcargs.get(fixture_name)
+            if val is not None:
+                driver = val
+                break
+
+    if page is None and driver is None:
+        logger.debug("未找到可用的 page 或 driver fixture，跳过失败截图: %s", item.nodeid)
+        return
+
+    screenshot_dir = settings.screenshot_dir
+    os.makedirs(screenshot_dir, exist_ok=True)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
+    safe_name = _sanitize_filename(item.name)
+    screenshot_path = os.path.join(screenshot_dir, f"failure_{safe_name}_{timestamp}.png")
+
+    try:
+        if page is not None:
+            page.screenshot(path=screenshot_path, full_page=True)
+        else:
+            driver.save_screenshot(screenshot_path)
+        allure.attach.file(
+            screenshot_path,
+            name=f"失败截图 ({item.name})",
+            attachment_type=allure.attachment_type.PNG,
+        )
+        logger.info("失败截图已保存并挂载到 Allure: %s", screenshot_path)
+    except Exception as exc:
+        logger.warning("失败截图保存出错 (%s): %s", item.nodeid, exc)

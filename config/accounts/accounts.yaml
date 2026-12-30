@@ -1,0 +1,28 @@
+# ============================================
+# 测试账号配置
+# ============================================
+# 说明：
+# 1. SauceDemo 为官方公开演示靶场，其测试账号与密码均公开展示在登录页，非真实凭证。
+# 2. 接入私有项目时，请勿写入明文密码，应使用 ${SECRETS.XXX} 占位符，
+#    并通过本地 config/accounts/secrets.yaml（已加入 .gitignore）或同名环境变量注入。
+
+saucedemo:
+  standard_user:
+    username: "standard_user"
+    password: "secret_sauce"
+    description: "SauceDemo 官方标准演示账号"
+  locked_out_user:
+    username: "locked_out_user"
+    password: "secret_sauce"
+    description: "SauceDemo 官方锁定演示账号（用于负向验证）"
+  invalid_user:
+    username: "invalid_demo_user"
+    password: "wrong_password_123"
+    description: "无效凭证负向测试账号"
+
+# 私有业务站点配置示例：
+# private_app:
+#   valid_user:
+#     username: "tester@example.com"
+#     password: "${SECRETS.PRIVATE_APP_PASSWORD}"
+#     description: "通过 secrets.yaml 或环境变量注入密钥"

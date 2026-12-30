@@ -1,0 +1,38 @@
+# ============================================
+# 浏览器配置
+# ============================================
+
+# 默认目标环境（dev / prod）
+# 优先级：TEST_ENV 环境变量 > 此字段 > dev
+env: dev
+
+# 浏览器类型：chromium, firefox, webkit
+browser_type: chromium
+
+# 启动参数
+launch:
+  headless: false               # 无头模式（CI 环境可通过 HEADLESS=true 覆盖）
+  incognito: true               # 无痕模式（true=干净会话，false=复用上下文）
+  persistent: false             # 持久化 profile（true=复用本地登录态目录）
+  profile_dir: ".browser_profile"
+  slow_mo: 0                    # 操作延迟(ms)，环境变量 SLOW_MO 可覆盖
+  args:
+    - "--window-size=1280,800"
+    - "--disable-blink-features=AutomationControlled"
+    - "--disable-dev-shm-usage"
+    - "--no-sandbox"
+    - "--disable-gpu"
+
+# 视口大小
+viewport:
+  width: 1280
+  height: 800
+
+# User-Agent
+user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+# 移动端模拟（enabled=true 时生效）
+mobile:
+  enabled: false
+  device: "iPhone 13"
+  user_agent: "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1"
