@@ -87,7 +87,7 @@ jobs:
             cp -r reports/allure_report/history reports/allure_results/history
           fi
 
-      - name: Upload test artifacts (HTML, Allure, Screenshots, Traces)
+      - name: Upload test artifacts (HTML, Allure, Logs, Screenshots, Traces)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -95,6 +95,7 @@ jobs:
           path: |
             reports/test_report.html
             reports/allure_report
+            reports/logs
             reports/screenshots
             reports/traces
           if-no-files-found: ignore

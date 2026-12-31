@@ -130,22 +130,57 @@ def app_driver():
 
 
 def pytest_configure(config):
-    """Pytest 配置钩子：初始化日志、创建必要目录、注册自定义标记"""
+    """Pytest 配置钩子：初始化控制台+文件日志、创建必要目录、注册自定义标记"""
     settings = SettingsManager()
     os.makedirs(settings.report_dir, exist_ok=True)
     os.makedirs(settings.screenshot_dir, exist_ok=True)
     os.makedirs(settings.log_dir, exist_ok=True)
 
-    logging.basicConfig(
-        level=getattr(logging, settings.log_level.upper(), logging.INFO),
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    log_level = getattr(logging, settings.log_level.upper(), logging.INFO)
+    log_format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+    formatter = logging.Formatter(log_format)
+
+    root_logger = logging.getLogger()
+    root_logger.setLevel(log_level)
+
+    # 避免 main.py 与 pytest 重复挂载控制台处理器
+    if not any(
+        isinstance(h, logging.StreamHandler) and not isinstance(h, logging.FileHandler)
+        for h in root_logger.handlers
+    ):
+        stream_handler = logging.StreamHandler()
+        stream_handler.setLevel(log_level)
+        stream_handler.setFormatter(formatter)
+        root_logger.addHandler(stream_handler)
+
+    # 显式挂载 UTF-8 文件处理器，确保 pytest 与 main.py 两种入口都能落盘日志
+    abs_log_dir = os.path.abspath(settings.log_dir)
+    has_file_handler = any(
+        isinstance(h, logging.FileHandler)
+        and os.path.dirname(os.path.abspath(h.baseFilename)) == abs_log_dir
+        for h in root_logger.handlers
     )
+    if not has_file_handler:
+        run_ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        log_path = os.path.join(settings.log_dir, f"test_run_{run_ts}.log")
+        file_handler = logging.FileHandler(log_path, encoding="utf-8")
+        file_handler.setLevel(log_level)
+        file_handler.setFormatter(formatter)
+        root_logger.addHandler(file_handler)
+        logger.info("运行日志文件: %s", log_path)
 
     config.addinivalue_line("markers", "site(name): 指定测试站点，如 saucedemo")
     config.addinivalue_line("markers", "smoke: 快速冒烟用例")
     config.addinivalue_line("markers", "e2e: 端到端用例")
     config.addinivalue_line("markers", "negative: 负向/异常边界用例")
     config.addinivalue_line("markers", "destructive_e2e: 会修改真实数据的破坏性端到端用例")
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """会话结束时刷新文件日志缓冲区"""
+    for handler in logging.getLogger().handlers:
+        if isinstance(handler, logging.FileHandler):
+            handler.flush()
 
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
