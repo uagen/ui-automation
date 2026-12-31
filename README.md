@@ -79,7 +79,7 @@ flowchart TB
 
 ---
 
-## 核心工程亮点
+## 核心工程
 
 1. **会话级浏览器复用 + 用例级上下文隔离**：`web_driver` 仅启动一次 Browser 进程，每条用例通过 `web_page` 创建独立的 `BrowserContext`，避免 Cookie、登录态与购物车相互污染。
 2. **失败可观测排障**：用例失败时自动保存 **全屏截图** 与 **Playwright Trace (`.zip`)**，并自动挂载至 Allure 报告附件。
