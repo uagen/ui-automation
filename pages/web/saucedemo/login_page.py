@@ -1,9 +1,9 @@
 """SauceDemo 登录页面对象"""
 
-import allure
 from playwright.sync_api import expect
 
 from pages.web.base_page import BasePage
+from utils.screenshot_helper import capture_flow_step
 
 
 class LoginPage(BasePage):
@@ -14,19 +14,19 @@ class LoginPage(BasePage):
     LOGIN_BUTTON = '[data-test="login-button"]'
     ERROR_BANNER = '[data-test="error"]'
 
-    @allure.step("打开 SauceDemo 登录页: {base_url}")
+    @capture_flow_step("打开 SauceDemo 登录页: {base_url}")
     def open_login(self, base_url: str) -> "LoginPage":
         self.open(base_url)
         expect(self.page.locator(self.LOGIN_BUTTON)).to_be_visible()
         return self
 
-    @allure.step("使用账号 {username} 登录")
+    @capture_flow_step("使用账号 {username} 登录")
     def login(self, username: str, password: str) -> None:
         self.page.locator(self.USERNAME_INPUT).fill(username)
         self.page.locator(self.PASSWORD_INPUT).fill(password)
         self.page.locator(self.LOGIN_BUTTON).click()
 
-    @allure.step("校验登录页已加载")
+    @capture_flow_step("校验登录页已加载")
     def assert_loaded(self) -> None:
         expect(self.page.locator(self.LOGIN_BUTTON)).to_be_visible()
 

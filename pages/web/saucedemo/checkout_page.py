@@ -4,10 +4,10 @@ import re
 from decimal import Decimal
 from typing import Tuple
 
-import allure
 from playwright.sync_api import expect
 
 from pages.web.base_page import BasePage
+from utils.screenshot_helper import capture_flow_step
 
 
 def _parse_amount(label_text: str) -> Decimal:
@@ -35,14 +35,14 @@ class CheckoutPage(BasePage):
     COMPLETE_HEADER = '[data-test="complete-header"]'
     BACK_HOME_BUTTON = '[data-test="back-to-products"]'
 
-    @allure.step("填写结账信息: {first_name} {last_name} ({postal_code})")
+    @capture_flow_step("填写结账信息: {first_name} {last_name} ({postal_code})")
     def fill_customer_info(self, first_name: str, last_name: str, postal_code: str) -> "CheckoutPage":
         self.page.locator(self.FIRST_NAME_INPUT).fill(first_name)
         self.page.locator(self.LAST_NAME_INPUT).fill(last_name)
         self.page.locator(self.POSTAL_CODE_INPUT).fill(postal_code)
         return self
 
-    @allure.step("提交结账信息进入订单确认页")
+    @capture_flow_step("提交结账信息进入订单确认页")
     def continue_to_overview(self) -> None:
         self.page.locator(self.CONTINUE_BUTTON).click()
 
@@ -51,7 +51,7 @@ class CheckoutPage(BasePage):
         expect(error).to_be_visible()
         return error.inner_text().strip()
 
-    @allure.step("获取订单确认页金额明细")
+    @capture_flow_step("获取订单确认页金额明细")
     def get_summary_amounts(self) -> Tuple[Decimal, Decimal, Decimal]:
         """返回 (item_total, tax, total)"""
         expect(self.page).to_have_url(re.compile(r".*/checkout-step-two\.html$"))
@@ -60,7 +60,7 @@ class CheckoutPage(BasePage):
         total = _parse_amount(self.page.locator(self.TOTAL_LABEL).inner_text())
         return subtotal, tax, total
 
-    @allure.step("点击 Finish 完成下单")
+    @capture_flow_step("点击 Finish 完成下单")
     def finish_order(self) -> None:
         self.page.locator(self.FINISH_BUTTON).click()
 
@@ -70,6 +70,6 @@ class CheckoutPage(BasePage):
         expect(header).to_be_visible()
         return header.inner_text().strip()
 
-    @allure.step("返回商品列表页")
+    @capture_flow_step("返回商品列表页")
     def back_to_products(self) -> None:
         self.page.locator(self.BACK_HOME_BUTTON).click()

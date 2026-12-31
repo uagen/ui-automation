@@ -4,10 +4,10 @@ import re
 from decimal import Decimal
 from typing import Dict, List
 
-import allure
 from playwright.sync_api import expect
 
 from pages.web.base_page import BasePage
+from utils.screenshot_helper import capture_flow_step
 
 
 class InventoryPage(BasePage):
@@ -23,7 +23,7 @@ class InventoryPage(BasePage):
     MENU_BUTTON = "#react-burger-menu-btn"
     LOGOUT_LINK = '[data-test="logout-sidebar-link"]'
 
-    @allure.step("校验商品列表页已加载")
+    @capture_flow_step("校验商品列表页已加载")
     def assert_loaded(self) -> None:
         expect(self.page).to_have_url(re.compile(r".*/inventory\.html$"))
         expect(self.page.locator(self.PAGE_TITLE)).to_have_text("Products")
@@ -46,15 +46,15 @@ class InventoryPage(BasePage):
             price_map[name] = Decimal(price_text)
         return price_map
 
-    @allure.step("按规则 {option_value} 排序商品")
+    @capture_flow_step("按规则 {option_value} 排序商品")
     def sort_by(self, option_value: str) -> None:
         self.page.locator(self.SORT_SELECT).select_option(option_value)
 
-    @allure.step("加入购物车: {product_slug}")
+    @capture_flow_step("加入购物车: {product_slug}")
     def add_product_to_cart(self, product_slug: str) -> None:
         self.page.locator(f'[data-test="add-to-cart-{product_slug}"]').click()
 
-    @allure.step("移出购物车: {product_slug}")
+    @capture_flow_step("移出购物车: {product_slug}")
     def remove_product_from_cart(self, product_slug: str) -> None:
         self.page.locator(f'[data-test="remove-{product_slug}"]').click()
 
@@ -64,11 +64,11 @@ class InventoryPage(BasePage):
             return 0
         return int(badge.inner_text().strip())
 
-    @allure.step("打开购物车页面")
+    @capture_flow_step("打开购物车页面")
     def open_cart(self) -> None:
         self.page.locator(self.CART_LINK).click()
 
-    @allure.step("通过侧边栏退出登录")
+    @capture_flow_step("通过侧边栏退出登录")
     def logout(self) -> None:
         self.page.locator(self.MENU_BUTTON).click()
         logout_link = self.page.locator(self.LOGOUT_LINK)

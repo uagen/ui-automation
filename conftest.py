@@ -21,6 +21,11 @@ from config.env_manager import EnvManager
 from config.settings_manager import SettingsManager
 from data.factories import build_checkout_info
 from driver.web_driver import WebDriver
+from utils.screenshot_helper import (
+    StepScreenshotRecorder,
+    reset_active_recorder,
+    set_active_recorder,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -64,9 +69,13 @@ def web_page(web_driver: WebDriver, request: pytest.FixtureRequest):
     """
     用例级隔离 Page Fixture
     每条用例使用独立 BrowserContext（Cookie / Storage / 购物车互不污染），
-    并启用失败时保留 Playwright Trace。
+    并启用失败分步截图回放 + Playwright Trace。
     """
     context, page = web_driver.new_isolated_page()
+    recorder = StepScreenshotRecorder(page, request.node.name)
+    request.node._step_recorder = recorder
+    recorder_token = set_active_recorder(recorder)
+
     tracing_enabled = False
     try:
         context.tracing.start(screenshots=True, snapshots=True, sources=True)
@@ -76,7 +85,10 @@ def web_page(web_driver: WebDriver, request: pytest.FixtureRequest):
 
     yield page
 
-    failed = getattr(request.node, "rep_call", None) is not None and request.node.rep_call.failed
+    rep_setup = getattr(request.node, "rep_setup", None)
+    rep_call = getattr(request.node, "rep_call", None)
+    failed = bool((rep_setup and rep_setup.failed) or (rep_call and rep_call.failed))
+
     if tracing_enabled:
         if failed:
             settings = SettingsManager()
@@ -99,6 +111,9 @@ def web_page(web_driver: WebDriver, request: pytest.FixtureRequest):
                 context.tracing.stop()
             except Exception:
                 pass
+
+    recorder.clear()
+    reset_active_recorder(recorder_token)
 
     try:
         context.close()
@@ -185,12 +200,12 @@ def pytest_sessionfinish(session, exitstatus):
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item, call):
-    """记录阶段报告并在用例失败时自动截图挂载到 Allure"""
+    """记录阶段报告并在用例失败时（setup/call）按业务步骤顺序落盘截图并挂载到 Allure"""
     outcome = yield
     report = outcome.get_result()
     setattr(item, f"rep_{report.when}", report)
 
-    if report.when != "call" or not report.failed:
+    if report.when not in ("setup", "call") or not report.failed:
         return
 
     settings = SettingsManager()
@@ -213,17 +228,29 @@ def pytest_runtest_makereport(item, call):
                 driver = val
                 break
 
-    if page is None and driver is None:
+    recorder: StepScreenshotRecorder = getattr(item, "_step_recorder", None)
+    if page is None and driver is None and recorder is None:
         logger.debug("未找到可用的 page 或 driver fixture，跳过失败截图: %s", item.nodeid)
         return
 
     screenshot_dir = settings.screenshot_dir
     os.makedirs(screenshot_dir, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
-    safe_name = _sanitize_filename(item.name)
-    screenshot_path = os.path.join(screenshot_dir, f"failure_{safe_name}_{timestamp}.png")
 
     try:
+        if recorder is not None:
+            final_bytes = None
+            target_page = page or recorder.page
+            if target_page is not None:
+                try:
+                    final_bytes = target_page.screenshot(full_page=True)
+                except Exception as exc:
+                    logger.warning("失败现场最终截图失败 (%s): %s", item.nodeid, exc)
+            recorder.flush_to_allure(screenshot_dir, final_png_bytes=final_bytes)
+            return
+
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
+        safe_name = _sanitize_filename(item.name)
+        screenshot_path = os.path.join(screenshot_dir, f"failure_{safe_name}_{timestamp}.png")
         if page is not None:
             page.screenshot(path=screenshot_path, full_page=True)
         else:
