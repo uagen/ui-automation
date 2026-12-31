@@ -122,7 +122,7 @@ ui-automation-main/
 │   │   └── saucedemo/                #   Login / Inventory / Cart / Checkout 页面对象
 │   └── app/                          #   App 页面对象目录（扩展预留）
 ├── test_cases/
-│   ├── web_test/saucedemo/           #   12 个测试函数 / 16 条参数化用例
+│   ├── web_test/saucedemo/           #   10 个测试方法 / 19 条业务数据驱动用例
 │   └── app_test/                     #   App 测试用例目录（扩展预留）
 ├── utils/
 │   └── screenshot_helper.py          #   通用截图工具（毫秒时间戳防覆盖）
@@ -136,13 +136,13 @@ ui-automation-main/
 
 ## SauceDemo 用例覆盖清单
 
-共 **12 个测试方法 / 16 条执行用例**（支持 `-m smoke` / `-m negative` / `-m e2e` 分级执行）：
+共 **10 个测试方法 / 19 条执行用例**（支持 `-m smoke` / `-m negative` / `-m e2e` 分级执行）：
 
 | 模块 | 测试文件 | 覆盖场景 |
 | :--- | :--- | :--- |
 | 认证与会话 | `test_auth.py` | 正常登录、锁定账号拦截、参数化负向登录（空账号/空密码/错误密码）、Faker 随机无效凭证、退出登录与受保护页拦截 |
-| 商品与购物车 | `test_inventory_cart.py` | 价格升序排序、名称倒序排序、加购/移除同步角标与清单、继续购物状态保留 |
-| 结账与下单 | `test_checkout.py` | 结账必填项参数化校验（姓/名/邮编）、Faker 填表 + `Decimal` 金额精确核对、完整下单闭环与角标清空 |
+| 商品与购物车 | `test_inventory_cart.py` | YAML 驱动 4 种排序业务规则（`az`/`za`/`lohi`/`hilo`）、加购/移除同步角标与清单、继续购物状态保留 |
+| 结账与下单 | `test_checkout.py` | 结账必填项参数化校验（姓/名/邮编）、YAML 驱动 3 组商品组合下单闭环（单件/双件/三件 + Faker 填表 + `Decimal` 8% 计税规则精确核对 + 角标清空） |
 
 ---
 

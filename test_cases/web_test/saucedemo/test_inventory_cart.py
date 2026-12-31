@@ -1,4 +1,4 @@
-"""SauceDemo 商品排序与购物车状态管理测试"""
+"""SauceDemo 商品排序规则（业务场景数据驱动）与购物车状态管理测试"""
 
 import allure
 import pytest
@@ -7,36 +7,36 @@ from data.data_loader import load_yaml
 from pages.web.saucedemo.cart_page import CartPage
 from pages.web.saucedemo.inventory_page import InventoryPage
 
-SAMPLE_PRODUCTS = load_yaml("web/saucedemo_cases.yaml")["sample_products"]
+CASE_DATA = load_yaml("web/saucedemo_cases.yaml")
+SAMPLE_PRODUCTS = CASE_DATA["sample_products"]
+SORT_SCENARIOS = CASE_DATA["sort_scenarios"]
 
 
 @allure.epic("SauceDemo E2E")
 @allure.feature("商品与购物车")
 @pytest.mark.site("saucedemo")
 class TestInventoryAndCart:
-    """商品排序与购物车增删状态一致性验证"""
+    """商品排序业务规则与购物车增删状态一致性验证"""
 
-    @allure.story("按价格升序排序")
+    @allure.story("商品排序规则矩阵（数据驱动）")
     @allure.severity(allure.severity_level.NORMAL)
     @pytest.mark.e2e
-    def test_sort_products_by_price_low_to_high(self, logged_in_inventory: InventoryPage):
-        """选择 Price (low to high) 后商品价格严格升序排列"""
-        logged_in_inventory.sort_by("lohi")
-        prices = logged_in_inventory.get_product_prices()
+    @pytest.mark.parametrize(
+        "scenario",
+        SORT_SCENARIOS,
+        ids=[s["case_id"] for s in SORT_SCENARIOS],
+    )
+    def test_sort_products_by_rule(self, logged_in_inventory: InventoryPage, scenario: dict):
+        """按 YAML 定义的 4 种排序业务规则校验商品顺序"""
+        logged_in_inventory.sort_by(scenario["option_value"])
 
-        assert len(prices) == 6
-        assert prices == sorted(prices)
+        if scenario["field"] == "price":
+            values = logged_in_inventory.get_product_prices()
+        else:
+            values = logged_in_inventory.get_product_names()
 
-    @allure.story("按名称倒序排序")
-    @allure.severity(allure.severity_level.NORMAL)
-    @pytest.mark.e2e
-    def test_sort_products_by_name_z_to_a(self, logged_in_inventory: InventoryPage):
-        """选择 Name (Z to A) 后商品名称严格倒序排列"""
-        logged_in_inventory.sort_by("za")
-        names = logged_in_inventory.get_product_names()
-
-        assert len(names) == 6
-        assert names == sorted(names, reverse=True)
+        assert len(values) == 6
+        assert values == sorted(values, reverse=scenario["reverse"])
 
     @allure.story("加购与移除商品同步角标")
     @allure.severity(allure.severity_level.CRITICAL)

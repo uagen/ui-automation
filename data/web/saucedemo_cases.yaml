@@ -1,4 +1,7 @@
-# SauceDemo 静态参数化测试数据
+# SauceDemo 静态参数化测试数据与业务场景配置
+
+pricing_rules:
+  tax_rate: "0.08"
 
 invalid_login_cases:
   - case_id: empty_credentials
@@ -41,3 +44,44 @@ sample_products:
   bolt_tshirt:
     name: "Sauce Labs Bolt T-Shirt"
     slug: "sauce-labs-bolt-t-shirt"
+
+sort_scenarios:
+  - case_id: name_a_to_z
+    option_value: "az"
+    field: "name"
+    reverse: false
+  - case_id: name_z_to_a
+    option_value: "za"
+    field: "name"
+    reverse: true
+  - case_id: price_low_to_high
+    option_value: "lohi"
+    field: "price"
+    reverse: false
+  - case_id: price_high_to_low
+    option_value: "hilo"
+    field: "price"
+    reverse: true
+
+purchase_scenarios:
+  - case_id: single_item_order
+    products:
+      - backpack
+    expected_item_count: 1
+    expected_header: "Thank you for your order!"
+    is_smoke: true
+  - case_id: two_item_bundle
+    products:
+      - backpack
+      - bike_light
+    expected_item_count: 2
+    expected_header: "Thank you for your order!"
+    is_smoke: false
+  - case_id: three_item_bundle
+    products:
+      - backpack
+      - bike_light
+      - bolt_tshirt
+    expected_item_count: 3
+    expected_header: "Thank you for your order!"
+    is_smoke: false
