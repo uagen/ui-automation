@@ -22,10 +22,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: qa_test
+          POSTGRES_USER: qa_user
+          POSTGRES_PASSWORD: qa_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qa_user -d qa_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     env:
       HEADLESS: "true"
       SLOW_MO: "0"
       TEST_ENV: "dev"
+      DATA_SOURCE: "db"
+      TEST_DATA_DB_URL: "postgresql://qa_user:qa_pass@127.0.0.1:5432/qa_test"
       ALLURE_VERSION: "2.32.0"
 
     steps:
@@ -50,7 +67,10 @@ jobs:
       - name: Verify YAML config loading
         run: python check_config.py
 
-      - name: Run SauceDemo Web E2E tests
+      - name: Seed business test data into PostgreSQL
+        run: python scripts/seed_test_data.py --env "${TEST_ENV}"
+
+      - name: Run SauceDemo Web E2E tests (PostgreSQL data-driven)
         run: |
           pytest test_cases/web_test/ -v --tb=short \
             --alluredir=reports/allure_results \

@@ -3,11 +3,11 @@
 import allure
 import pytest
 
-from data.data_loader import load_yaml
+from data.data_loader import load_dataset
 from pages.web.saucedemo.cart_page import CartPage
 from pages.web.saucedemo.inventory_page import InventoryPage
 
-CASE_DATA = load_yaml("web/saucedemo_cases.yaml")
+CASE_DATA = load_dataset("web/saucedemo_cases")
 SAMPLE_PRODUCTS = CASE_DATA["sample_products"]
 SORT_SCENARIOS = CASE_DATA["sort_scenarios"]
 

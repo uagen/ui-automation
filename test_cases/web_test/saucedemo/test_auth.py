@@ -4,12 +4,12 @@ import allure
 import pytest
 
 from config.account_manager import AccountManager
-from data.data_loader import load_yaml
+from data.data_loader import load_dataset
 from data.factories import build_invalid_credentials
 from pages.web.saucedemo.inventory_page import InventoryPage
 from pages.web.saucedemo.login_page import LoginPage
 
-CASE_DATA = load_yaml("web/saucedemo_cases.yaml")
+CASE_DATA = load_dataset("web/saucedemo_cases")
 INVALID_LOGIN_CASES = CASE_DATA["invalid_login_cases"]
 
 

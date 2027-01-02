@@ -5,13 +5,13 @@ from decimal import ROUND_HALF_UP, Decimal
 import allure
 import pytest
 
-from data.data_loader import load_yaml
+from data.data_loader import load_dataset
 from data.factories import CheckoutInfo
 from pages.web.saucedemo.cart_page import CartPage
 from pages.web.saucedemo.checkout_page import CheckoutPage
 from pages.web.saucedemo.inventory_page import InventoryPage
 
-CASE_DATA = load_yaml("web/saucedemo_cases.yaml")
+CASE_DATA = load_dataset("web/saucedemo_cases")
 CHECKOUT_VALIDATION_CASES = CASE_DATA["checkout_validation_cases"]
 SAMPLE_PRODUCTS = CASE_DATA["sample_products"]
 PURCHASE_SCENARIOS = CASE_DATA["purchase_scenarios"]

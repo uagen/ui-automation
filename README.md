@@ -30,9 +30,10 @@ flowchart TB
     end
 
     subgraph Data["3. 测试数据层 (data/)"]
-        Loader["data_loader.py (YAML 参数化数据加载)"]
+        Loader["data_loader.py (YAML 默认 / PostgreSQL JSONB 切换)"]
         FakerFactory["factories.py (Faker 动态造数工厂)"]
         YamlData["web/saucedemo_cases.yaml"]
+        PgSeed["scripts/seed_test_data.py → PostgreSQL"]
     end
 
     subgraph Driver["4. 驱动层 (driver/)"]
@@ -66,6 +67,8 @@ flowchart TB
     Conf --> AppDrv
     Conf --> FakerFactory
     YamlData --> Loader
+    YamlData --> PgSeed
+    PgSeed -. DATA_SOURCE=db .-> Loader
     Tests --> Loader
     Tests --> SaucePages
     SaucePages --> BasePage
@@ -83,7 +86,7 @@ flowchart TB
 
 1. **会话级浏览器复用 + 用例级上下文隔离**：`web_driver` 仅启动一次 Browser 进程，每条用例通过 `web_page` 创建独立的 `BrowserContext`，避免 Cookie、登录态与购物车相互污染。
 2. **失败可观测排障**：用例失败时自动保存 **全屏截图** 与 **Playwright Trace (`.zip`)**，并自动挂载至 Allure 报告附件。
-3. **静动结合的数据层**：静态边界用例收敛至 `data/web/saucedemo_cases.yaml` 参数化驱动，结账表单与无效凭证通过 `Faker`（`data/factories.py`）动态生成，支持固定 `seed` 复现。
+3. **静动结合 + 双数据源切换**：静态边界用例、计税规则、排序矩阵与组合下单场景收敛至 `data/web/saucedemo_cases.yaml`，结账表单与无效凭证由 `Faker`（`data/factories.py`）动态生成；支持 **`DATA_SOURCE=yaml`（默认，零依赖）** 与 **`DATA_SOURCE=db`（PostgreSQL `JSONB`）** 无缝切换，CI 通过 `services: postgres:16-alpine` 完成 Seed → DB 驱动全链路验证。
 4. **精确金额断言**：商品价格与订单总额采用 `Decimal` 解析与计算，杜绝浮点精度误差。
 5. **配置与密钥解耦**：环境加载按 `TEST_ENV > browser.yaml > dev` 生效；私有站点凭证支持 `${SECRETS.XXX}` 占位符注入，从本地 `secrets.yaml` 或同名环境变量读取（已纳入 `.gitignore`）。
 6. **跨端平滑扩展**：Web 与 App 驱动完全解耦，`app_driver` 按需懒加载，已适配 `Appium-Python-Client 3.x~5.x` 与 `Selenium 4.x` 的 W3C `Options` API。
@@ -175,6 +178,11 @@ HEADLESS=true pytest test_cases/web_test/ -m smoke -v
 
 # 本地需要走代理访问外网时
 PROXY_SERVER=http://127.0.0.1:7897 HEADLESS=true python main.py --web --allure
+
+# 可选：切换至 PostgreSQL JSONB 数据库模式（CI 已自动启用 postgres:16-alpine 服务）
+docker compose up -d postgres
+TEST_DATA_DB_URL=postgresql://qa_user:qa_pass@127.0.0.1:5432/qa_test python scripts/seed_test_data.py --env dev
+DATA_SOURCE=db TEST_ENV=dev TEST_DATA_DB_URL=postgresql://qa_user:qa_pass@127.0.0.1:5432/qa_test pytest test_cases/web_test/ -v
 ```
 
 ### 4. 查看本地 Allure 报告
